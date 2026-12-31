@@ -72,11 +72,17 @@ Unknown keys are rejected by inGitDB, and by this schema.
 | `name`              | `string` | **Yes**  | File name pattern (supports `{key}` and column placeholders).                                     |
 | `format`            | `enum`   | **Yes**  | `yaml` · `yml` · `json` · `markdown` · `toml` · `ingr` · `csv` · `jsonl` (lowercase).             |
 | `type`              | `enum`   | **Yes**  | `map[string]any` (one record per file) · `[]map[string]any` (list) · `map[$record_id]map[$field_name]any` (map keyed by record id) |
-| `records_dir`       | `string` | No       | Directory of the record files below the data directory; `.` is the data directory itself.         |
+| `records_dir`       | `string` | No       | Clean relative path such as `records/v2`. Use `.` alone for the data directory itself.             |
+| `body_files`        | `BodyFileDef[]` | No | Fields stored in companion files alongside the record.                                           |
 | `exclude_regex`     | `string` | No       | File names matching it are not records.                                                           |
 | `content_field`     | `string` | No       | Markdown format only: the field that receives the body.                                           |
 | `csv_cell_encoding` | `enum`   | No       | `json-v1`, csv format only.                                                                       |
 | `key_encoding`      | `enum`   | No       | `none` (default: the file name is the key as it is; an empty value is the same) or `tilde-v1` (see below).                    |
+
+**Companion files (`body_files`).** Each entry names a `field` and exactly one source for its file extension.
+Use `{field: notes, format: md}` for a fixed extension or `{field: text, format_field: textFormat}`
+to take the extension from the record's `textFormat` column. Readers without
+[`record-body-file` support](https://github.com/ingitdb/ingitdb-go/issues/24) reject the `body_files` key.
 
 **Record key encoding (`key_encoding: tilde-v1`).** A record key becomes a file or directory name one byte at a time: `A`–`Z`, `a`–`z`, `0`–`9` and `-` `_` `.` `@` `+` `=` `,` are kept; every other byte, `~` included, is written as `~` and two upper-case hexadecimal digits; a `.` that is the first or last byte, and the first byte of a key that (up to its first `.`, in any case) is a Windows device name, are written that way too. So `a/b` is stored as `a~2Fb`, `..` as `~2E~2E`, `CON` as `~43ON`, `é` as `~C3~A9`. Every reader shows the decoded key, and a name the encoding never writes is an error. Letter case is kept: record files or parent record directories that differ only in case are reported, and writers refuse to create one. With one record per file, a key whose file name would exceed 255 bytes is an error, in every such collection (without `key_encoding` the key is measured as it is): such keys need a collection that keeps its records in one file. Readers of a `tilde-v1` collection skip hidden files, which `validate` reports. The full rules are in the ingitdb-go spec `record-key-encoding`; `ingitdb.EncodeRecordKey` and `ingitdb.DecodeRecordKey` implement them.
 

@@ -166,12 +166,26 @@
         "records_dir": {
           "type": "string",
           "minLength": 1,
-          "description": "Directory below the collection's data directory where record files live. `.` means the data directory itself. Defaults to `$records` when `name` contains `{key}`, else the data directory. Relative, forward slashes, must not go above the data directory.",
+          "description": "Clean relative path below the collection's data directory. Use forward slashes between directory names, or `.` alone for the data directory itself. Defaults to `$records` when `name` contains `{key}`, else the data directory.",
+          "anyOf": [
+            { "const": "." },
+            {
+              "pattern": "^[^/\\\\]+(/[^/\\\\]+)*$",
+              "not": { "pattern": "(^|/)\\.{1,2}(/|$)" }
+            }
+          ],
           "examples": [
             ".",
             "$records",
             "data"
           ]
+        },
+        "body_files": {
+          "type": "array",
+          "description": "Companion files that store individual fields separately from the record. Requires a reader that supports body files.",
+          "items": {
+            "$ref": "#/$defs/BodyFileDef"
+          }
         },
         "exclude_regex": {
           "type": "string",
@@ -189,6 +203,32 @@
           "description": "Cell encoding for the csv format."
         }
       },
+      "additionalProperties": false
+    },
+    "BodyFileDef": {
+      "type": "object",
+      "description": "A field stored in a companion file with either a fixed extension or one chosen per record.",
+      "required": ["field"],
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "The column whose value is stored in the file.",
+          "pattern": "^[a-z0-9_-]{1,64}$"
+        },
+        "format": {
+          "type": "string",
+          "description": "A fixed extension for every record, without the leading dot.",
+          "pattern": "^[a-z0-9_-]{1,32}$"
+        },
+        "format_field": {
+          "type": "string",
+          "description": "The column whose value determines the extension for this record."
+        }
+      },
+      "oneOf": [
+        { "required": ["format"] },
+        { "required": ["format_field"] }
+      ],
       "additionalProperties": false
     },
     "ColumnDef": {
